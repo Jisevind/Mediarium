@@ -4,8 +4,8 @@ Mediarium is licensed under the GNU Affero General Public License v3.0 (see LICE
 
 ## Contents
 
-- [Go modules compiled into the program](#go-modules) (113)
-- [Packages bundled into the web app](#web-app-packages) (39)
+- [Go modules compiled into the program](#go-modules) (114)
+- [Packages bundled into the web app](#web-app-packages) (41)
 - [Fonts](#fonts) (3)
 - [Tools in the Docker images](#tools-in-the-docker-images)
 - [Data from other services](#data-from-other-services)
@@ -104,7 +104,7 @@ Air times from TVmaze. Only a show's TheTVDB or IMDb id, or its name and year, i
 | github.com/pgaskin/kepubify/v4 | v4.0.4 | MIT |
 | github.com/philhofer/fwd | v1.2.0 | MIT |
 | github.com/pion/datachannel | v1.5.9 | MIT |
-| github.com/pion/dtls/v3 | v3.1.4 | MIT |
+| github.com/pion/dtls/v3 | v3.1.13 | MIT |
 | github.com/pion/ice/v4 | v4.0.2 | MIT |
 | github.com/pion/interceptor | v0.1.40 | MIT |
 | github.com/pion/logging | v0.2.4 | MIT |
@@ -118,6 +118,7 @@ Air times from TVmaze. Only a show's TheTVDB or IMDb id, or its name and year, i
 | github.com/pion/stun/v3 | v3.1.5 | MIT |
 | github.com/pion/transport/v3 | v3.0.7 | MIT |
 | github.com/pion/transport/v4 | v4.0.2 | MIT |
+| github.com/pion/transport/v5 | v5.0.0 | MIT |
 | github.com/pion/turn/v4 | v4.0.0 | MIT |
 | github.com/pion/webrtc/v4 | v4.0.0 | MIT |
 | github.com/pkg/errors | v0.9.1 | BSD-2-Clause |
@@ -6675,7 +6676,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ```
 
 
-### github.com/pion/dtls/v3 v3.1.4
+### github.com/pion/dtls/v3 v3.1.13
 
 ```text
 MIT License
@@ -6895,6 +6896,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 ### github.com/pion/transport/v4 v4.0.2
+
+```text
+MIT License
+
+Copyright (c) 2026 The Pion community <https://pion.ly>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+
+### github.com/pion/transport/v5 v5.0.0
 
 ```text
 MIT License
@@ -11400,10 +11416,12 @@ SOFTWARE.
 | Name | Version | Licence |
 |---|---|---|
 | @types/localforage | 0.0.34 | MIT |
+| @types/react | 19.3.0 | MIT |
 | @xmldom/xmldom | 0.8.15 | MIT |
 | cookie | 1.1.1 | MIT |
 | core-js | 3.50.0 | MIT |
 | core-util-is | 1.0.3 | MIT |
+| csstype | 3.2.3 | MIT |
 | d | 1.0.2 | ISC |
 | epubjs | 0.3.93 | BSD-2-Clause |
 | es5-ext | 0.10.64 | ISC |
@@ -11428,12 +11446,12 @@ SOFTWARE.
 | process-nextick-args | 2.0.1 | MIT |
 | react | 19.3.0 | MIT |
 | react-dom | 19.3.0 | MIT |
-| react-router | 7.18.4 | MIT |
-| react-router-dom | 7.18.4 | MIT |
+| react-router | 7.18.7 | MIT |
+| react-router-dom | 7.18.7 | MIT |
 | readable-stream | 2.3.8 | MIT |
 | safe-buffer | 5.1.2 | MIT |
 | scheduler | 0.28.0 | MIT |
-| set-cookie-parser | 2.7.2 | MIT |
+| set-cookie-parser | 2.7.3 | MIT |
 | setimmediate | 1.0.5 | MIT |
 | string_decoder | 1.1.1 | MIT |
 | type | 2.7.3 | ISC |
@@ -11443,6 +11461,33 @@ SOFTWARE.
 
 ```text
 Licensed under MIT (the package ships no licence file).
+```
+
+
+### @types/react 19.3.0
+
+```text
+MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
 ```
 
 
@@ -11537,6 +11582,31 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
+```
+
+
+### csstype 3.2.3
+
+```text
+Copyright (c) 2017-2018 Fredrik Nicol
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 
@@ -12902,7 +12972,7 @@ SOFTWARE.
 ```
 
 
-### react-router 7.18.4
+### react-router 7.18.7
 
 ```text
 MIT License
@@ -12931,7 +13001,7 @@ SOFTWARE.
 ```
 
 
-### react-router-dom 7.18.4
+### react-router-dom 7.18.7
 
 ```text
 MIT License
@@ -13067,7 +13137,7 @@ SOFTWARE.
 ```
 
 
-### set-cookie-parser 2.7.2
+### set-cookie-parser 2.7.3
 
 ```text
 The MIT License (MIT)
