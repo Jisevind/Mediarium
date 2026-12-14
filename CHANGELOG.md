@@ -8,6 +8,10 @@ under [Unreleased]. How releases are cut: [docs/RELEASING.md](docs/RELEASING.md)
 
 ## [Unreleased]
 
+## [4.2.0-jisevind.1] - 2026-12-14
+
+A fork release based on upstream 4.2.0 (it includes 4.1.5), with the fork's own changes such as in-browser transcoding. Published as `ghcr.io/jisevind/mediarium:latest` (also `4.2.0-jisevind.1`) for `linux/amd64` and `linux/arm64`. This is not an official Mediarium release.
+
 ## [4.2.0] - 2026-12-13
 
 ### Added
