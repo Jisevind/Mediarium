@@ -61,7 +61,7 @@ Air times from TVmaze. Only a show's TheTVDB or IMDb id, or its name and year, i
 | github.com/anacrolix/torrent | v1.61.1-0.20260911233437-76452a2c8a2f | MPL-2.0 |
 | github.com/anacrolix/upnp | v0.1.4 | MPL-2.0 |
 | github.com/bahlo/generic-list-go | v0.2.0 | BSD-3-Clause |
-| github.com/beevik/etree | v1.1.0 | BSD-2-Clause |
+| github.com/beevik/etree | v1.7.1 | BSD-2-Clause |
 | github.com/benbjohnson/immutable | v0.4.1-0.20221220213129-8932b999621d | MIT |
 | github.com/bits-and-blooms/bitset | v1.24.2 | BSD-3-Clause |
 | github.com/bradfitz/iter | v0.0.0-20191230175014-e8f45d346db8 | BSD-3-Clause |
@@ -104,7 +104,7 @@ Air times from TVmaze. Only a show's TheTVDB or IMDb id, or its name and year, i
 | github.com/pgaskin/kepubify/v4 | v4.0.4 | MIT |
 | github.com/philhofer/fwd | v1.2.0 | MIT |
 | github.com/pion/datachannel | v1.5.9 | MIT |
-| github.com/pion/dtls/v3 | v3.1.13 | MIT |
+| github.com/pion/dtls/v3 | v3.1.14 | MIT |
 | github.com/pion/ice/v4 | v4.0.2 | MIT |
 | github.com/pion/interceptor | v0.1.40 | MIT |
 | github.com/pion/logging | v0.2.4 | MIT |
@@ -137,10 +137,10 @@ Air times from TVmaze. Only a show's TheTVDB or IMDb id, or its name and year, i
 | go.opentelemetry.io/otel/log | v1.47.0 | Apache-2.0 |
 | go.opentelemetry.io/otel/metric | v1.47.0 | Apache-2.0 |
 | go.opentelemetry.io/otel/trace | v1.47.0 | Apache-2.0 |
-| golang.org/x/crypto | v0.59.0 | BSD-3-Clause |
+| golang.org/x/crypto | v0.60.0 | BSD-3-Clause |
 | golang.org/x/exp | v0.0.0-20251113190631-e25ba8c21ef6 | BSD-3-Clause |
 | golang.org/x/image | v0.46.0 | BSD-3-Clause |
-| golang.org/x/net | v0.62.0 | BSD-3-Clause |
+| golang.org/x/net | v0.64.0 | BSD-3-Clause |
 | golang.org/x/oauth2 | v0.37.0 | BSD-3-Clause |
 | golang.org/x/sync | v0.25.0 | BSD-3-Clause |
 | golang.org/x/sys | v0.50.0 | BSD-3-Clause |
@@ -4124,10 +4124,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 
-### github.com/beevik/etree v1.1.0
+### github.com/beevik/etree v1.7.1
 
 ```text
-Copyright 2015-2019 Brett Vickers. All rights reserved.
+Copyright 2015-2024 Brett Vickers. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions
@@ -6676,7 +6676,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ```
 
 
-### github.com/pion/dtls/v3 v3.1.13
+### github.com/pion/dtls/v3 v3.1.14
 
 ```text
 MIT License
@@ -8593,7 +8593,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 
-### golang.org/x/crypto v0.59.0
+### golang.org/x/crypto v0.60.0
 
 ```text
 Copyright 2009 The Go Authors.
@@ -8692,7 +8692,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 
-### golang.org/x/net v0.62.0
+### golang.org/x/net v0.64.0
 
 ```text
 Copyright 2009 The Go Authors.

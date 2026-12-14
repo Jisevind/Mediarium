@@ -1,8 +1,8 @@
 # Quality profiles
 
-A quality profile decides which releases Mediarium may download for a movie or show, and when it stops looking for something better. Every title uses the **default profile** unless you give it one of its own. Change the default with **Make default for movies** on Settings > Finding releases > Quality (or `PUT /api/settings` with `defaultProfileId`), and a single title's profile from its page.
+A quality profile decides which releases Mediarium may download for a movie or show, and when it stops looking for something better. (A release is one downloadable copy of a title, for example a 1080p Bluray encode.) Every title uses the **default profile** unless you give it one of its own. Change the default with **Make default for movies** on **Settings > Finding releases > Quality** (or `PUT /api/settings` with `defaultProfileId`). Change a single title's profile from its page.
 
-Shows can have a default of their own. Press **Make default for TV** on a profile (or send `defaultTvProfileId` in `PUT /api/settings`) and every show with no profile of its own uses that one, while movies keep the movie default. Until you set one, shows use the same default as movies, so nothing changes for you. **Use the movie default for TV** (or `defaultTvProfileId: 0`) puts it back. The add-title window, a title's profile picker and the Library list all show the default that fits the title. A profile that is the default for movies or for TV can't be deleted.
+Shows can have a default of their own. Press **Make default for TV** on a profile (or send `defaultTvProfileId` in `PUT /api/settings`). Every show with no profile of its own then uses that one, and movies keep the movie default. Until you set one, shows use the same default as movies, so nothing changes for you. **Use the movie default for TV** (or `defaultTvProfileId: 0`) puts it back. The add-title window, a title's profile picker and the Library list all show the default that fits the title. A profile that is the default for movies or for TV can't be deleted.
 
 Looking for automatic quality upgrades? Each profile has its own **Keep looking for better versions after it is downloaded** switch and a quality where it stops, both on this page (**Settings > Finding releases > Quality**). When Mediarium searches, and what a new title starts with, is under [Automatic searching](#automatic-searching). The settings search (`Ctrl+K`) finds both when you type *automatic quality upgrades*, *upgrade* or *better quality*.
 
@@ -14,8 +14,9 @@ A profile has:
 - **Keep looking for better versions after it is downloaded** (shown as *Better versions* in the list, `upgradeAllowed` in the API): a title with a file below the cutoff keeps being searched for a better allowed release. Left off, the first acceptable release is kept. A new profile starts with it off. On a new install, the profile you pick in the setup wizard gets it switched on, unless you switch **Keep looking for better versions** off there.
 - Optional **Release restrictions & preferred terms**: words a release name must contain at least one of, words it must not contain any of, and preferred words with a score. One term per line, matched anywhere in the release name, ignoring capitals, with dots and dashes counting as spaces.
 - Optional fallback profiles (**If nothing is found at this quality, also try**): other profiles to try, in order, when nothing found is acceptable to this one (see below).
-- **Skip bad releases** (`skipBadReleases`), on unless you switch it off: leaves out releases nobody wants to watch at home, so you get good downloads without any extra setup. These are whole Blu-ray discs (BDMV, BD50, "COMPLETE BLURAY"), 3D releases (SBS, OU, MVC), upscaled copies, subtitles burned into the picture (HC, HARDSUB, KORSUB) and groups known for poor re-encodes (YIFY/YTS, aXXo and a few others). Between two releases of the same quality it also prefers a group's fixed release (PROPER, REPACK). When the same release name was uploaded more than once, an automatic search takes the newest upload (a copy on another indexer has to be posted at least two hours later to count as a new upload, so one release showing up on two indexers is not mistaken for a repost). The release lists show every upload. A release left out says why in interactive search, for example "is a 3D release, which "Skip bad releases" leaves out", and you can still grab it by hand.
+- **Skip bad releases** (`skipBadReleases`), on unless you switch it off: leaves out releases that are poor to watch at home, so you get good downloads without any extra setup. These are whole Blu-ray discs (BDMV, BD50, "COMPLETE BLURAY"), 3D releases (SBS, OU, MVC), upscaled copies, subtitles burned into the picture (HC, HARDSUB, KORSUB) and groups known for poor re-encodes (YIFY/YTS, aXXo and a few others). Between two releases of the same quality it also prefers a group's fixed release (PROPER, REPACK). When the same release name was uploaded more than once, an automatic search takes the newest upload. A copy on another indexer has to be posted at least two hours later to count as a new upload, so one release showing up on two indexers is not mistaken for a repost. The release lists show every upload. A release that was left out says why in interactive search (the manual search list), for example "is a 3D release, which "Skip bad releases" leaves out". You can still grab it by hand.
 - **Never download season packs** (`noSeasonPacks`): whole-season releases are skipped, so TV episodes are fetched one by one even when a full season is out. Off by default.
+- **Custom format score before quality order** (`scoreBeforeSubQuality`): off by default. Inside one quality, or one quality group you made, Mediarium normally prefers the better built-in quality first (Bluray over WEBDL, say) and uses the score only when those are equal. With this on, the score comes first and the built-in quality only settles releases with equal scores, as in Radarr and Sonarr. See [How a release is chosen](#how-a-release-is-chosen).
 - Optional **Custom format scores**: a score for each custom format, a minimum score and an upgrade-until score (see [Custom formats](#custom-formats) below). They're hidden until you switch on **Show advanced options**.
 
 ![The Quality page with the table of quality profiles and the fallback order for the default profile below it](images/settings-quality.png)
@@ -28,7 +29,7 @@ A profile has:
 
 ## Moving a title to a lower profile
 
-Giving a title a lower profile (say 4K down to 1080p) changes what Mediarium accepts from now on. It does not touch the file you already have, and it never searches for a smaller one by itself: a 4K file on a 1080p profile counts as above the cutoff, so it is simply left alone. This is the same as in Radarr and Sonarr.
+Giving a title a lower profile (say 4K down to 1080p) changes what Mediarium accepts from now on. It does not touch the file you already have, and it never searches for a smaller one by itself. A 4K file on a 1080p profile counts as above the cutoff, so it is left alone. Radarr and Sonarr work the same way.
 
 To shrink a movie you already have, use **Replace with a smaller version** on its page (or on a selection in the Library, see [Selecting many titles](library.md#selecting-many-titles)):
 
@@ -43,7 +44,7 @@ The same thing through the API: `POST /api/movies/{id}/replace-smaller` for one 
 
 ## The built-in presets
 
-Mediarium comes with five presets, loosely based on the [TRaSH Guides](https://trash-guides.info/) recommendations. All five are stored with better versions off, so a title is downloaded once and then left alone. The exception is a new install: the setup wizard's **Keep looking for better versions** switch is on at first and turns it on for the profile you pick. The cutoff in the table is where a profile stops if you switch better versions on. They're listed from lowest to best, with Any last.
+Mediarium comes with five presets, loosely based on the recommendations of the [TRaSH Guides](https://trash-guides.info/) (community-written advice on quality settings for Radarr and Sonarr). All five are stored with better versions off, so a title is downloaded once and then left alone. The exception is a new install: the setup wizard's **Keep looking for better versions** switch is on at first and turns it on for the profile you pick. The cutoff in the table is where a profile stops if you switch better versions on. The table lists them from lowest to best, with Any last.
 
 | Preset | Allowed qualities | Cutoff | Good for |
 |---|---|---|---|
@@ -56,7 +57,7 @@ Mediarium comes with five presets, loosely based on the [TRaSH Guides](https://t
 Good to know:
 
 - **Each resolution preset takes only its own resolution.** 1080p never settles for 720p and 4K & over never settles for 1080p. A title with no release at that resolution waits until one appears. Use **Any** (or your own profile) for titles that may never get one.
-- **1080p** doesn't include **Remux-1080p**. A remux is an untouched copy of the disc, often 20 to 40 GB per movie, several times the size of a Bluray encode that looks the same on most screens. For remuxes, make your own profile.
+- **1080p** doesn't include **Remux-1080p**. A remux is an untouched copy of the disc video, often 20 to 40 GB per movie. That is several times the size of a Bluray encode, which looks the same on most screens. For remuxes, make your own profile.
 - **4K & over** has a Bluray-2160p cutoff, so a 4K remux is downloaded only when it's the best release found, not hunted as an upgrade.
 - **Any** stops upgrading at Bluray-1080p, so a title isn't chased all the way to a 4K remux. Releases whose name carries no recognisable quality aren't accepted.
 - **Cinema recordings and screeners** (CAM, HDCAM, TeleSync/TS/HDTS, Telecine/TC, screeners, R5, and the same with Rip on the end, like HDCAMRip or HDTSRip) are their own quality, **CAM/TeleSync**, even when the name also says 1080p. Only the **Cinema recordings** preset accepts them, and it accepts nothing else, so a new film with only such copies waits for a proper release. Because some cinema recordings are named like a normal WEB-DL, Mediarium also doesn't search for a film automatically while it is only in cinemas: it waits for the digital or disc date TMDB lists, or 90 days after the cinema date when there is none (the title's history says which). Films from before the last five months aren't affected, a profile that ticks CAM/TeleSync isn't held, and **Search now** or picking a release by hand always works. In the release list of a film that is still before its digital or disc release, every release gets the note that it may be a recording made in a cinema even though its name says WEB-DL (a name can't be trusted before that date). Tick CAM/TeleSync in your own profile if you want them.
@@ -72,11 +73,11 @@ A profile needs a name of up to 60 characters, at least one accepted quality, an
 
 ### How preferred terms add up
 
-Every preferred term a release name contains adds its score, so the order of the lines doesn't matter. With `x265-FuN = 100` and `x265 = 50`, a release named `...x265-FuN` matches both terms and scores 150, and one named `...x265.AAC-2BA` matches only the second and scores 50, whichever line comes first. The score is only compared after two things that come before it: the language you prefer and the quality. A release that fits your language better, or sits in a higher quality, wins whatever its score, and a torrent with no seeders is left for last. The details row of a release in interactive search tells you which of these decided (see below).
+Every preferred term a release name contains adds its score, so the order of the lines doesn't matter. With `x265-FuN = 100` and `x265 = 50`, a release named `...x265-FuN` matches both terms and scores 150. A release named `...x265.AAC-2BA` matches only the second and scores 50, whichever line comes first. The score is only compared after two things that come before it: the language you prefer and the quality. A release that fits your language better, or sits in a higher quality, wins whatever its score. A torrent with no seeders is left for last. The details row of a release in interactive search tells you which of these decided (see below).
 
 ## Anime release groups
 
-For anime, the release group often matters more than the source. The same episode comes out from several groups within hours, and they differ in how fast they are, how they encode and which languages they keep. A profile's **preferred terms** are the way to say which you like: a release whose name contains the term gets its score added, and between releases of the same quality the higher score wins. Group names in square brackets work as they are, so `SubsPlease` matches `[SubsPlease] Show - 05 (1080p)`.
+For anime, the release group (the team that makes and posts the release) often matters more than the source. The same episode comes out from several groups within hours. They differ in how fast they are, how they encode and which languages they keep. A profile's **preferred terms** are the way to say which you like: a release whose name contains the term gets its score added, and between releases of the same quality the higher score wins. Group names in square brackets work as they are, so `SubsPlease` matches `[SubsPlease] Show - 05 (1080p)`.
 
 Under **Release restrictions & preferred terms**, **Add anime groups** adds a few well-known groups to start from, each on its own line:
 
@@ -98,11 +99,11 @@ Tips for an anime profile:
 
 ## Release size
 
-Two size rules keep fakes and oversized releases out, with nothing to fill in:
+Two size rules keep fake and oversized releases out. You do not have to set anything up for them:
 
 - **Fakes are skipped.** A release far too small for the quality it claims (a "1080p Bluray" movie of 40 MB, a 4K remux of 2 GB) is never picked by an automatic search. The minimums are built in, per quality, for a whole movie and for each TV episode (a season pack counts as at least three episodes). A release whose size the indexer doesn't report is not held back.
 
-  Short shows are handled: when an episode's runtime is known from TMDB and is under 30 minutes, the minimum for one episode shrinks in step with it (the built-in value times the runtime over 30 minutes, never under 15 MB). A 5 minute episode of WEB-DL 1080p then needs about 25 MB instead of 150 MB. Movies and longer episodes are checked as before. If a show still has real releases that are skipped, or you keep small encodes on purpose, switch the check off.
+  Short shows are handled. When an episode's runtime is known from TMDB and is under 30 minutes, the minimum for one episode shrinks with it (the built-in value times the runtime over 30 minutes, never under 15 MB). A 5 minute episode of WEB-DL 1080p then needs about 25 MB instead of 150 MB. Movies and longer episodes are checked as before. If a show still has real releases that are skipped, or you keep small encodes on purpose, switch the check off.
 - **Largest download (GB)** in a profile skips anything bigger. Leave it empty for no limit (the default). Handy on a small disk or a slow line. Scripts use `maxSizeGB` on `/api/profiles` (0 = no limit).
 
 You can still pick any release by hand from a title's release list.
@@ -111,7 +112,7 @@ The built-in minimum has a switch: **Settings > Finding releases > Quality > Siz
 
 ### Size limits per quality
 
-**Settings > Finding releases > Quality > Size limits** is a table with a smallest and a largest size for every quality, one table for **Movies** and one for **TV** (the two tabs above it, each with its own switch, **Reset to defaults** and **Apply TRaSH sizes**), in the same way that Radarr and Sonarr each have their own. A movie release is judged by the Movies table and an episode or season pack by the TV table. The card can be folded away; the line next to its arrow says where the limits are on.
+**Settings > Finding releases > Quality > Size limits** is a table with a smallest and a largest size for every quality. There is one table for **Movies** and one for **TV** (the two tabs above it, each with its own switch, **Reset to defaults** and **Apply TRaSH sizes**), just as Radarr and Sonarr each have their own. A movie release is judged by the Movies table and an episode or season pack by the TV table. You can fold the card away. The line next to its arrow says where the limits are on.
 
 Each table has a smallest and a largest size for every quality, in **megabytes for each minute** of the film or episode, like the quality definitions in Radarr and Sonarr. A 2-hour film at 4 MB a minute is about 0.5 GB. The right-hand column shows what the numbers mean for a film of 100 minutes.
 
@@ -148,7 +149,7 @@ The **When you add a title** card on the same page sets what the add dialog star
 
 ![The Automatic searching page: the Automation card on the left and the When you add a title card on the right, with the switches for monitoring new titles, searching when a title is added and keeping looking for better versions](images/settings-automatic-searching.png)
 
-Each scheduled search handles a limited number of titles so a big library doesn't use up an indexer's searches for the day in one go: 50 movies, 25 show searches, 25 albums and 10 books. The next run carries on where this one stopped (movies, books and albums) or starts with the shows that were searched for longest ago, so every title gets its turn. Inside a show, the episodes not searched for yet (or longest ago) come first, so a show with more missing episodes than one run can search gets through all of them over a few runs. A film whose name brings more releases than a search reads ("Dune", "Halloween") is searched again with its year, so its own releases are not lost among those of other films with the same name. The check for new releases still looks at everything. When every indexer is paused or at its daily limit, a scheduled search is skipped and nothing is written to the titles' activity.
+Each scheduled search handles a limited number of titles, so a big library doesn't use up an indexer's searches for the day in one go: 50 movies, 25 show searches, 25 albums and 10 books. The next run carries on where this one stopped (movies, books and albums) or starts with the shows that were searched longest ago, so every title gets its turn. Inside a show, the episodes not searched for yet (or longest ago) come first, so a show with more missing episodes than one run can search gets through all of them over a few runs. A film whose name brings more releases than a search reads ("Dune", "Halloween") is searched again with its year, so its own releases are not lost among those of other films with the same name. The check for new releases still looks at everything. When every indexer is paused or at its daily limit, a scheduled search is skipped and nothing is written to the titles' activity.
 
 When a torrent indexer says a release has no seeders, Mediarium only picks it when nothing alive is left, and between two otherwise equal torrents it takes the one with more seeders. A release whose seeders the indexer doesn't say is treated as normal.
 
@@ -176,11 +177,13 @@ A season is left alone when one of its episodes is downloading already (that may
 
 A season that has nothing in it yet (every episode has aired and none is downloaded) follows the same choice: with packs preferred, the hunt looks for one pack of the whole season first. With **Episode by episode**, whether it is the default or the show's own choice, that season is fetched one episode at a time, and no pack is taken by an automatic search.
 
-A show can choose for itself under **Season packs** on its page: **Default** follows the switch above, **Prefer packs once a season has ended** or **Episode by episode** decides for that show. Searches you start by hand, and the RSS check, never wait for or look for a pack this way.
+A show can choose for itself under **Season packs** on its page: **Default** follows the switch above, **Prefer packs once a season has ended**, **Episode by episode** or **Wait for the whole season, then take the pack** decides for that show. Searches you start by hand, and the RSS check, never wait for or look for a pack this way.
+
+With **Wait for the whole season, then take the pack**, Mediarium doesn't grab the episodes of a season one by one as they air. It holds them back, says so in the show's history, and once the last episode has aired it looks for the season pack. If no pack turns up, the episodes are fetched one by one as usual. A search you start by hand still looks right away. A season with a single episode, specials, and a season whose first episode aired more than 200 days ago (some seasons never get a date for the last episode) are never held.
 
 ## Wait for a better protocol
 
-The **Wait for a better protocol** card on **Settings > Finding releases > Automatic searching** works like a delay profile in Radarr and Sonarr. Mediarium's own searches can hold back a release for a number of minutes, so a copy from the protocol you like better has time to appear. For example: prefer Usenet, wait 120 minutes for torrents, and a torrent that was posted 30 minutes ago waits another 90 minutes. If a Usenet copy turns up meanwhile, that one is taken.
+The **Wait for a better protocol** card on **Settings > Finding releases > Automatic searching** works like a delay profile in Radarr and Sonarr. Mediarium's own searches can hold back a release for a number of minutes, so a copy from the protocol you like better (Usenet or torrent) has time to appear. For example: prefer Usenet, wait 120 minutes for torrents, and a torrent that was posted 30 minutes ago waits another 90 minutes. If a Usenet copy turns up meanwhile, that one is taken.
 
 - **Preferred protocol**: between two equally good releases this one wins. Usenet is the default.
 - **Wait for Usenet releases** and **Wait for torrent releases**, in minutes (0 to 43,200, which is 30 days). 0 means no wait, and both at 0 (the default) means nothing is delayed.
@@ -243,14 +246,30 @@ In a title's release list a **Language** column shows what each release says ("I
 
 A film or show made or released in another country is often posted under its local title. A German release of "The Lord of the Rings: The Fellowship of the Ring" is called something like `Der Herr der Ringe 2001 German ...`, and a search for the English title never finds it. So when your audio language list names a language besides English, Mediarium also looks for each title under the names TMDB lists for that language and country, plus the title's original name (when it is written in Latin letters, or is in a language on your list).
 
+You can also ask for these titles without changing your audio language. Under **Settings > Finding releases > Quality > Also search titles in**, add one or more languages (for example Russian). They are used the same way as the audio languages in the list below, but they do not change which releases are accepted or how they rank (`search.languages`, or `searchLanguages` in `GET` and `PUT /api/settings`: names or two-letter codes separated by commas, such as `Russian,German`; empty by default, up to six). The names come from TMDB's translations and alternative titles for that language and its countries. If you want Russian-language releases to be taken as well, add Russian to the audio language list too.
+
 - It keeps at most four other titles for each movie or show, and leaves out any that are the same as the English title once capital letters, punctuation, accents and a leading "The" are ignored. Names too short to tell apart from other things are left out: in Latin letters a name needs four letters ("Es" and "Eis" don't count).
 - **The searches** (**Search now** and the release list of a movie or show) ask your indexers for the English title first and then once for each other title, and show the releases together, each listed once. The automatic search is easier on your indexers: it tries the other titles only when the English title found nothing it would take, and at most two of them. A show is searched under at most two other titles for each season or episode, and the automatic search again only when the main title found nothing for it. These extra searches go through the same spacing as every other search, a second and a half apart on one indexer, so they don't cause "too many requests". An indexer that has just said so is left out of the rest.
 - **The matching** takes a release as the movie or show when its name is the English title or one of that title's own other titles. The year and season rules stay as they were, and for a movie that has a year, a release named by another title has to show that year too (a release with no year in its name is taken for the English title only). Only the other titles of the title being searched count: a German title that happens to be another film's English title doesn't pull that film's releases in. For a movie, a release also counts when it shows the movie's year and its name is the movie's title with a maker's name in front, like `Tim.Burtons.The.Nightmare.Before.Christmas.1993` for The Nightmare Before Christmas (the word next to the title has to be a possessive such as Burtons or Disneys).
 - A title with umlauts or a sharp s (`Sams im Glück`) is also kept in the spelling that writes them out (`Sams im Glueck`: ä, ö, ü become ae, oe, ue and ß becomes ss), right after it. Release groups use both, and an indexer does not always treat them as the same. The extra spelling is one more of the other titles, so it counts in the same limits. The title's own name gets it too, first in line and whatever languages you want, which matters when the info language makes that name German. A release written either way already matched.
 - In the release list, a release found under one of the other titles says "Matched on the title ..." under its name.
-- The titles are read from TMDB when a movie or show is searched for the first time after you choose a language (or in the background, a few at a time), and again when a show is refreshed or after 30 days. If you change the audio languages they are picked again. With only English wanted, none are kept and nothing extra is searched.
+- The titles are read from TMDB when a movie or show is searched for the first time after you choose a language (audio or under **Also search titles in**) (or in the background, a few at a time), and again when a show is refreshed or after 30 days. If you change either list of languages they are picked again. With only English wanted and nothing under **Also search titles in**, none are kept and nothing extra is searched.
 
 Over the API, `GET /api/movies/{id}/search` and `GET /api/series/{id}/search` give `matchedTitle` for a release named by one of the other titles.
+
+## How a release is chosen
+
+When Mediarium picks one release from several (an automatic search, the **Best match** in interactive search, and the "why" lines), it compares them in this order. The first step where two releases differ decides.
+
+1. A torrent with no seeders at all goes last.
+2. Your preferred audio language.
+3. The quality rank in your profile: your own order if you made one, otherwise the built-in order. All the qualities of a quality group have the same rank.
+4. The built-in quality order inside that rank (Bluray over WEBDL over HDTV).
+5. A cached release, only when you allowed a lower score for a cached release.
+6. The score: custom formats and preferred terms added up.
+7. Settled by: a re-upload of the same name, indexer priority, protocol, cached copy, seeders, and last the release that was found first.
+
+Switch on **Custom format score before quality order** (`scoreBeforeSubQuality`) on a profile and steps 4 and 6 swap: inside one quality rank the higher score wins, and the built-in quality only settles equal scores. A better quality rank (step 3) always wins, whatever the score. So `WEBDL-1080p x265` with a score of 100 beats `Bluray-1080p x264` with a score of 0 only when both are in the same group. Upgrades work as before: a file is replaced by a release of a higher quality rank, and by one with a higher score when the profile has an upgrade-until score.
 
 ## Why this release?
 
@@ -312,7 +331,7 @@ The activity list says when a fallback was used ("nothing matched the "1080p" pr
 
 The **Custom formats** card, the **Size limits** card and the **Music** card on the Quality page are folded away until you open them (the arrow at the right of the bar), so the page doesn't run long. Each shows a short summary while folded ("5 formats", "On for movies"), and Mediarium remembers which ones you opened, in your browser. The Custom formats card opens by itself when you import or change a format in it.
 
-A custom format spots something in a release name: HDR, Dolby Vision, a codec, a streaming service, a release group, a remux, an edition. Each quality profile gives the formats it cares about a score. A release's **format score** is the total of the scores of every format it matches. Formats work the way they do in Radarr and Sonarr, so formats from either, and from the [TRaSH Guides](https://trash-guides.info/), work unchanged, including their patterns.
+A custom format spots something in a release name: HDR, Dolby Vision, a codec, a streaming service, a release group, a remux, an edition. Each quality profile gives the formats it cares about a score. A release's **format score** is the total of the scores of every format it matches. Formats work the way they do in Radarr and Sonarr. Formats from either app, and from the [TRaSH Guides](https://trash-guides.info/), work unchanged, including their patterns.
 
 ![The Custom formats card on the Quality page, with a list of formats such as HDR, x265 (HD) and Remux Tier 01, each marked for movies or TV, with how many conditions it has and which profiles score it](images/custom-formats.png)
 
@@ -365,7 +384,7 @@ A language condition set to **Original** (Radarr's and Sonarr's "Original", used
 
 ### Using Recyclarr
 
-[Recyclarr](https://recyclarr.dev) (MIT licence) syncs the TRaSH Guides into Radarr and Sonarr from a YAML file. Mediarium answers the same requests, so you can point Recyclarr at it as if it were Radarr (for movies) and Sonarr (for TV). Quality profiles, custom formats with their scores, quality sizes and the naming formats then arrive in Mediarium's own pages, and the next sync updates them. It was tested with Recyclarr 8.8.
+[Recyclarr](https://recyclarr.dev) (MIT licence) is a tool that copies the TRaSH Guides into Radarr and Sonarr, driven by a YAML file (a plain-text settings file). Mediarium answers the same requests, so you can point Recyclarr at it as if it were Radarr (for movies) and Sonarr (for TV). Quality profiles, custom formats with their scores, quality sizes and the naming formats then arrive in Mediarium's own pages, and the next sync updates them. It was tested with Recyclarr 8.8.
 
 1. Make the key on **Settings > Media servers and apps > Other apps**. It has to be an administrator's key and not a read-only one, because Recyclarr writes.
 2. Add Mediarium to your Recyclarr file as a Radarr and a Sonarr instance. The address is Mediarium's address with `/radarr` or `/sonarr` at the end (see [Connecting apps made for Radarr and Sonarr](other-apps.md)):

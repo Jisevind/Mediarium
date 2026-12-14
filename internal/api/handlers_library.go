@@ -110,6 +110,12 @@ type searchResultPayload struct {
 	// Categories are the indexer's category numbers of the release. Only set for
 	// a book search, where the list shows them.
 	Categories []int `json:"categories,omitempty"`
+	// UpgradeNote says why the release counts as an upgrade over the file the
+	// title has now, and CurrentScore is that file's score in the profile. Both
+	// feed the comparison shown before a file is replaced; only set for a
+	// search on a movie that has a file.
+	UpgradeNote  string `json:"upgradeNote,omitempty"`
+	CurrentScore *int   `json:"currentScore,omitempty"`
 }
 
 // toSearchResultPayload builds a search result for the UI. Its download URL
@@ -355,11 +361,30 @@ func (s *Server) removeMovie(id int64, deleteFiles bool) (string, error) {
 	if err != nil {
 		return "", &removeProblem{http.StatusInternalServerError, err.Error()}
 	}
+	// Refuse before anything is removed: the copies below go first, and they
+	// must not be gone when this movie's own file turns out to be off limits.
+	if deleteFiles && m.FilePath != "" {
+		if err := s.checkFilesRemovable(s.movieRootFor(m), []string{m.FilePath}); err != nil {
+			return m.Title, &removeProblem{http.StatusConflict, err.Error()}
+		}
+	}
 	// A main movie's second copies go first, the same way.
 	if m.CopyOf == 0 {
 		copies, err := s.MovieRepo.ListCopies(m.ID)
 		if err != nil {
 			return m.Title, &removeProblem{http.StatusInternalServerError, err.Error()}
+		}
+		// The same for each copy's own file: one that is off limits must not
+		// come after the copies before it are already gone.
+		if deleteFiles {
+			for _, c := range copies {
+				if c.FilePath == "" {
+					continue
+				}
+				if err := s.checkFilesRemovable(s.movieRootFor(c), []string{c.FilePath}); err != nil {
+					return m.Title, &removeProblem{http.StatusConflict, err.Error()}
+				}
+			}
 		}
 		for _, c := range copies {
 			if _, err := s.removeMovie(c.ID, deleteFiles); err != nil {
@@ -505,7 +530,7 @@ func (s *Server) handleAddMovie(w http.ResponseWriter, r *http.Request) {
 	go s.rememberDisplayFace("movie", created.TMDBID, created.Title, created.PosterPath, created.Overview)
 	if req.SearchNow {
 		by := userOrigin(r, origin.Search)
-		go s.searchMovieInBackgroundBy(created.ID, by)
+		s.background(func() { s.searchMovieInBackgroundBy(created.ID, by) })
 	}
 	added := toMoviePayload(created, s.accountNames())
 	added.Origin = adminOrigin(r, added.Origin)

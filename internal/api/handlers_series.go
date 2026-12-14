@@ -43,6 +43,9 @@ type seriesPayload struct {
 	// SeasonPack is the show's own choice about season packs once a season has
 	// ended: "" follows the setting, "on" or "off" decides for the show.
 	SeasonPack string `json:"seasonPack"`
+	// RollingWindow keeps this many episodes after the last one watched
+	// monitored; 0 = off.
+	RollingWindow int `json:"rollingWindow"`
 	// DetailsState is "pending" while an import is still fetching details and
 	// "problem" when that failed (DetailsNote says why); empty otherwise.
 	DetailsState string `json:"detailsState,omitempty"`
@@ -89,7 +92,7 @@ func toSeriesPayload(s library.Series, who func(int64) *userRef) seriesPayload {
 		PosterURL: metadata.PosterURL(s.PosterPath), Monitored: s.Monitored,
 		EpisodeCount: s.EpisodeCount, DownloadedCount: s.DownloadedCount, ProfileID: s.ProfileID, Sources: s.SourcePref,
 		Genres: genres, Tags: []string{}, AddedBy: who(s.AddedBy), Origin: originOut(s.Origin, who(s.AddedBy)),
-		NoUpgrade: s.NoUpgrade, SeasonPack: s.SeasonPack, DetailsState: s.DetailsState, DetailsNote: s.DetailsNote, SeriesType: library.ValidSeriesType(s.SeriesType), EpisodeOrder: library.ValidEpisodeOrder(s.EpisodeOrder),
+		NoUpgrade: s.NoUpgrade, SeasonPack: s.SeasonPack, RollingWindow: s.RollingWindow, DetailsState: s.DetailsState, DetailsNote: s.DetailsNote, SeriesType: library.ValidSeriesType(s.SeriesType), EpisodeOrder: library.ValidEpisodeOrder(s.EpisodeOrder),
 		FirstAirDate: s.FirstAirDate, CopyOf: s.CopyOf, RootPath: s.RootPath,
 		ShowStatus:    showStatusOf(s.TMDBStatus),
 		OriginCountry: append([]string{}, s.OriginCountry...),
@@ -413,7 +416,7 @@ func (s *Server) handleAddSeries(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.SearchNow {
 		by := userOrigin(r, origin.Search)
-		go s.searchSeriesInBackgroundBy(created.ID, by)
+		s.background(func() { s.searchSeriesInBackgroundBy(created.ID, by) })
 	}
 	added := toSeriesPayload(created, s.accountNames())
 	added.Origin = adminOrigin(r, added.Origin)
@@ -508,11 +511,14 @@ func (s *Server) handleSetSeriesMonitorMode(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusBadRequest, `mode must be "all", "future" or "none"`)
 		return
 	}
-	if _, err := s.MovieRepo.GetSeries(id); errors.Is(err, sql.ErrNoRows) {
+	if sr, err := s.MovieRepo.GetSeries(id); errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "That show isn't in your library.")
 		return
 	} else if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	} else if sr.RollingWindow > 0 && !req.DryRun {
+		writeError(w, http.StatusConflict, "This show uses a rolling window, which decides what is monitored. Switch the rolling window off first.")
 		return
 	}
 	change, err := s.MovieRepo.ApplyMonitorMode(id, req.Mode, todayUTC(), req.DryRun)
@@ -762,11 +768,30 @@ func (s *Server) removeSeries(id int64, deleteFiles bool) (string, error) {
 	if err != nil {
 		return "", &removeProblem{http.StatusInternalServerError, err.Error()}
 	}
+	// Refuse before anything is removed: the copies below go first, and they
+	// must not be gone when this show's own files turn out to be off limits.
+	if deleteFiles {
+		if first, err := s.seriesFiles(id); err == nil {
+			if err := s.checkFilesRemovable(s.seriesRootFor(series), first); err != nil {
+				return series.Title, &removeProblem{http.StatusConflict, err.Error()}
+			}
+		}
+	}
 	// A main show's second copies go first, the same way.
 	if series.CopyOf == 0 {
 		copies, err := s.MovieRepo.ListSeriesCopies(series.ID)
 		if err != nil {
 			return series.Title, &removeProblem{http.StatusInternalServerError, err.Error()}
+		}
+		// Each copy's own files are checked before the first copy goes.
+		if deleteFiles {
+			for _, c := range copies {
+				if cf, err := s.seriesFiles(c.ID); err == nil {
+					if err := s.checkFilesRemovable(s.seriesRootFor(c), cf); err != nil {
+						return series.Title, &removeProblem{http.StatusConflict, err.Error()}
+					}
+				}
+			}
 		}
 		for _, c := range copies {
 			if _, err := s.removeSeries(c.ID, deleteFiles); err != nil {

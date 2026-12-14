@@ -8,20 +8,91 @@ under [Unreleased]. How releases are cut: [docs/RELEASING.md](docs/RELEASING.md)
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-13
+
+### Added
+- **Rolling window for a show.** A new **Keep ahead** choice on a show's page (Off, 1, 2, 3, 5, 10 or 20 episodes) keeps only the next episodes after the last one you watched, and stops looking for the rest. It moves forward as you watch. Nothing is ever deleted, and episodes that already have a file are never changed. It needs "What's been watched" switched on; without watch data it does nothing and says why. (Idea from koendevries, GitHub #245)
+- **Search for titles in your own language.** New list under Settings > Finding releases > Quality > "Also search titles in". Pick languages (for example Russian) and Mediarium also searches your indexers for the titles TMDB lists in them, and takes releases named that way, for movies and shows, in automatic and manual search. At most four extra titles per movie or show. It does not change your audio language. Off by default. (Idea from Andrey, in-app report form)
+- **Custom format score before quality order.** A new switch on each quality profile (off by default). Inside one quality or quality group, the higher score now wins first and the usual order (Bluray over WEB-DL) only settles equal scores, like in Radarr and Sonarr. A better quality group still always wins. Setting `scoreBeforeSubQuality` in the API and in the config file. (Idea from Salih800, GitHub #224)
+- **Compare before you replace.** When you pick a release for a title that already has a file, the "Replace the file you have?" question now shows the file you have next to the new release: quality, size, video, resolution, audio, languages, score, release group and runtime, and a line on why it counts as an upgrade. (Idea from nexus4004, GitHub #236)
+- **Keep seeding from your library (built-in torrent client, off by default).** If a torrent is imported as a copy (library on another drive, so no hardlink), Mediarium can now point the torrent at the file in your library and delete the extra copy in the downloads folder, so the data is on disk once and seeding carries on under the same ratio and time rules. Every piece is checked against the torrent first, and nothing is deleted if anything doesn't match. If you later move, replace, edit or delete a library file, the torrent stops seeding and nothing in your library is touched. Switch it on under Settings > Downloading > Torrents. Hardlink imports already needed no extra space, and the docs now explain that setup for the built-in client, qBittorrent and Transmission (Seed from the library, in the Downloading docs). (Idea from CodedNil, GitHub #248)
+- **A Manage menu on title pages.** The rarely used buttons (Replace with a smaller version, Rescan files, Unlink file, Delete file, Remove on a movie; the complete-series search, Refresh episodes, Rescan files, Remove on a show) are folded into one Manage menu with a short line under each. Watch, the search and Choose a release stay in front, right under the name and chips instead of at the bottom of the hero. (Idea from JCQuintas, GitHub #228)
+- **Requests show on the title's page.** An account that has to ask sees Request instead of Add to library. After asking, the page says "Requested by you · waiting for approval" and the button becomes Cancel request. (Idea from JCQuintas, GitHub #228)
+- **One status word per season.** Each season is one row with a progress bar and Complete, Missing 4, Airing, Not aired yet or Not monitored. Amber is only for monitored episodes that have aired and are not downloaded, and Find missing only shows then. (Idea from JCQuintas, GitHub #229)
+- **Artwork and previews fold into one row in Files.** The many small pictures (artwork, preview frames) no longer fill the list. (Idea from JCQuintas, GitHub #231)
+
+### Changed
+- **The show's tag matches its card in the Library.** It says Partial 110/212, Downloading 40%, Pending and so on; the "Monitoring: ..." line moved under the Monitored switch. (Idea from JCQuintas, GitHub #228)
+- **Season and episode file actions are in a "..." menu.** Delete files on a season, and Link a file, Unlink file and Delete file on an episode, no longer repeat as buttons on every line. Episodes that have not aired no longer offer Link a file. (Idea from JCQuintas, GitHub #229, #230)
+- **Episode air dates and "First aired" are written in your language** like the dates on a movie's page. (Idea from JCQuintas, GitHub #232)
+- **The cast is listed once.** The "Starring" line in the hero is gone; the Cast card stays. A downloaded movie's Monitored switch says "Keeps looking for a better copy." (Idea from JCQuintas, GitHub #228)
+- **The Second copies card and the subtitle allowance only show when they matter.** The card waits until a folder for second copies is set, and the daily subtitle allowance only shows when a subtitle is missing or you searched for one. (Idea from JCQuintas, GitHub #231)
+- **A show page that is loading shows the same skeleton as a movie page.** (Idea from JCQuintas, GitHub #232)
+
+### Fixed
+- **An RSS list set to "Movies only" no longer downloads shows.** With **Also download from this feed** on, the download step did not look at the list's Movies or Shows choice, so season packs and episodes for shows in your library were fetched from a movies-only feed. The choice now applies to downloads too, and to titles the list had noted before you changed it. (Reported by mirisbowring on GitHub, #250)
+- **Two music artists with the same name can now have their own folders.** On an artist's page, administrators can set a folder name (for example `Ankor (Death Metal)`) under "Folder on disk". New downloads go into that folder, and a library scan attaches a folder of that name to the right artist. When you add a second artist with a name that is already in your library, and MusicBrainz gives a note to tell them apart, its folder starts as `Name (note)`. Nothing is moved by saving the name. (Reported from the in-app report form, 13 Dec 2026)
+- **A magnet with a tracker the torrent client cannot use no longer fails the download.** Some sites put a whole PHP list of trackers into one `tr` value, or add a tracker with an address type the client does not speak (such as `wss://`). That used to crash the download with `unknown scheme`, and the next one in the queue looked stuck behind it. The real tracker addresses are now picked out of such a list, and one that cannot be used is left out, so the torrent still starts. Written by memnos on GitHub as a pull request (#251).
+- **Text on a bright backdrop was hard to read.** The backdrop is now darker behind the text. The genre text on the paper cards is a little darker too, so it passes the contrast check. (Idea from JCQuintas, GitHub #228, #231)
+- **Help buttons ("i") were too small to press.** The visible dot is the same, the area you can press is at least 24 px (44 px on touch). Season toggles and episode tick boxes are bigger as well, and the season name is a real heading again. (Idea from JCQuintas, GitHub #229, #232)
+- **The tag next to the title was cut off on phones** ("Downloaded · Bluray-1080p"). It wraps now. (Idea from JCQuintas, GitHub #228)
+- **A show not in your library could list one season more than its cards.** The Seasons fact now counts the cards. (Idea from JCQuintas, GitHub #228)
+
+## [4.1.5] - 2026-12-12
+
+### Added
+- **Backups now include your custom indexer definitions and the album covers you uploaded.** They go into the backup zip and are put back by a restore (up to 200 MB; the folders they replace are kept in the `before-restore` folder). Backups made earlier restore as before and leave those folders alone. The `scripts` folder is still not part of a backup, on purpose: copy it by hand.
+
+### Changed
+- **Books in the add panel open their page.** The cover and title of a search result now link to the book's page, so you can read about a book before adding it. (Idea from LunchboxLingo, website form.)
+- **Plainer documentation.** Rewrote the documentation in plainer English.
+- **A little faster to open.** The two main fonts now start loading with the page instead of after the styles, and the server lets the browser keep them for a week. Pages that refresh themselves while something runs (import lists, other items, the quiet-for-a-while card) now stop while the tab is in the background.
+- **Activity page and Downloads list answer faster on a big install.** The Activity page (and its search box) no longer reads through every per-title history line to find the lines it shows: with 100,000 lines of history it went from about 95 ms to 1 ms, and a search from several seconds to a couple of milliseconds. The Downloads list now remembers what it read from each release name, so the page that refreshes every few seconds costs a sixth of what it did (about 50 ms down to 9 ms for 400 downloads).
+
+### Fixed
+- **Security scan findings in the libraries Mediarium is built with.** The build now uses Go 1.26.12, `golang.org/x/net` v0.64.0, `golang.org/x/crypto` v0.60.0 and `github.com/beevik/etree` v1.7.1. The scan had reported excess work and memory use in the web stack (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7039, GO-2026-7037) and crashes or injection while reading ebook XML (GO-2026-6817, GO-2026-6816, GO-2026-6815, GO-2026-6814). The suggested bump came with memnos's pull request on GitHub (#251).
+- **"Coming up" on the dashboard is in date order.** Episodes whose air time moves them to another day on your clock could sit out of order in the list. The list is now sorted by the day shown. (Reported through the website form.)
+- **The image picks up the zlib 1.4 security fix.** The final image now runs `apk upgrade`, so Alpine fixes that are newer than the base image tag are included (CVE-2026-4738). Thanks to the person who reported it privately through GitHub.
+- **A code-scanning warning in the notification settings** (a size calculation CodeQL flagged) is gone.
+- **The notification settings are translated.**
+- **The "passkeys aren't switched on" note on the Security page is translated.** It showed in English in every other language.
+- **Discover no longer shows empty Movies and TV shows headings before a TMDB key is added.** The note about adding the key is all that shows.
+- **Removing a book with its files no longer leaves a download running.** A running download of the book is now cancelled first (as for movies, shows and albums), and the book's files are only deleted after both formats have passed the safety check, so a refusal can no longer come after the ebook is already gone. The same order now applies to an Other item.
+- **Removing an artist with its files also takes an album that finished importing at that moment.** The album folders are looked up again after the downloads are cancelled.
+- **An album on several discs, numbered straight through (CD2 starting at 13), is matched on import** even when the file names differ from the track titles.
+- **A Prowlarr indexer that could not be removed is tried again at the next sync,** instead of being forgotten and left behind. Unlinking Prowlarr now waits for a sync in progress.
+- **Movies carry `movieFileId`,** as Radarr's own list does.
+- **Book and Other downloads now send the "Added" notification.** Movies, shows and albums already told your notification targets when a release was sent to download. Books, audiobooks and Other items never did, so a target set to "Added" stayed silent for them.
+- **A show or film called "Sample" is no longer skipped on import.** A file with the word "sample" in its name was always taken for a release sample. Now it is only skipped when it is small (or sits in a Sample folder).
+- **Wrong sign-in tries no longer write what was typed into the log.** If the name typed does not belong to an account (a password typed into the name box, say), the log keeps only its length and a short fingerprint.
+- **Book series addresses with ".." are refused.**
+- **Removing a title no longer half-works.** When removing a movie or show together with its files was refused (its files sit outside your library folder), its second copies had already been removed by then. The check now comes first, so a refused removal leaves everything as it was. The same goes for a second copy whose own file is refused: the other copies stay too.
+
 ## [4.1.4-jisevind.1] - 2026-12-05
 
 A fork release based on upstream 4.1.4 (it includes 4.1.3). Published as `ghcr.io/jisevind/mediarium:latest` (also `4.1.4-jisevind.1`) for `linux/amd64` and `linux/arm64`. This is not an official Mediarium release.
 
-## [4.1.4] - 2026-12-01
+## [4.1.4] - 2026-12-06
 
 ### Added
 - **A Download button on files (#237, thanks to mirisbowring on GitHub).** In the **Files** list of a movie, show or album, a video, song or picture now has a **Download** button next to **Play** that saves the file on your device. See [Add a download by hand](docs/activity.md#add-a-download-by-hand) for the other direction.
 
+- **Wait for the whole season, then take the pack (#240, thanks to SanketBaraiya on GitHub).** On a show's page, **Season packs** has a new choice, **Wait for the whole season, then take the pack**. Mediarium doesn't grab that show's episodes one by one while the season airs. It says so in the show's history, and when the last episode has aired it looks for the season pack. If none turns up, the episodes are fetched one by one as before. A search you start by hand still looks right away. See [Quality profiles](docs/quality-profiles.md).
+
+- **Custom headers on webhook notifications (#243, thanks to andyburri on GitHub).** The **Webhook** notification method has a **Headers** list, so a service that wants `Authorization: Bearer ...` or an `X-Api-Key` can be reached. The values are stored encrypted, never shown again and kept out of the test log. See [Notifications](docs/notifications.md).
+
 ### Changed
 - **Add a download by hand: add it anyway (in-app report).** When the release name says another season than the one you chose (a show whose seasons are called parts, like Lupin on Netflix, or numbered differently from the movie database), the message now has an **Add it anyway** button. Before, the download could not be added at all.
 
+### Fixed
+- **Posters that did not show on an iPhone.** When a poster fails to load, the page now tries once more with a plain JPEG from this server before it gives up, and the server forgets a failed picture after 15 seconds instead of a minute.
+- **A daily show's extra search names are now searched by air date (#241, thanks to richdog66 on GitHub).** An extra search name used S01E01 even for a show set to Daily (by air date). Every name the show goes by now gets the by-air-date search too.
+- **Season packs on Russian and Ukrainian trackers (#246, thanks to nar10z on GitHub).** Season searches also ask those indexers for "Title Сезон 3", and releases named «Сезон 3», «Сезон: 3» or «3 сезон» are recognised as season packs instead of being turned away as the wrong title.
+- **The queue lists of the Radarr/Sonarr/Lidarr-compatible API ignored the id filters (#244, thanks to brezinajn on GitHub).** `movieIds`, `seriesIds`, `episodeIds`, `artistIds` and `albumIds` (and the single `movieId`/`seriesId` on `queue/details`) now narrow the list, so apps such as Silo no longer show progress for things that are not downloading.
+- **TreZzoR and similar indexers: the Test said nothing useful (#247, thanks to scarzxx on GitHub).** The Test only looked at movie and TV categories and now tries without a category filter before it gives up. When it still finds nothing it says what it searched and suggests a real search.
+
 ### Security
-- Updated the DTLS library (pion/dtls 3.1.13), which brings several handshake and record-checking fixes.
+- Updated the DTLS library to pion/dtls 3.1.14, which fixes a client-authentication bypass (two GitHub advisories, one rated critical), on top of the handshake and record-checking fixes of 3.1.13.
 - Updated React Router to 7.18.7, which fixes two advisories (denial of service and prototype pollution) in code the app does not use.
 
 ## [4.1.3] - 2026-11-30
