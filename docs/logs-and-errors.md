@@ -9,7 +9,7 @@ It is not a copy of the log file. Normal activity (a movie was added, a download
 | Where | Examples |
 |---|---|
 | Downloads | a download failed, an archive could not be unpacked, a repair (PAR2) did not work, parts of a release are missing |
-| Usenet | the provider says there are too many connections, refused the login, or cannot be reached |
+| Usenet | the provider says there are too many connections, refused the login, has a fault, or cannot be reached |
 | Indexers & Search | an indexer is limiting you, refused the key, cannot be reached or returned an error |
 | Media servers | Plex, Jellyfin or Emby cannot be reached, or refused the sign-in, when Mediarium asked for a library refresh |
 | Import | a file could not be moved into the library, a download had no video, a file is already there |
@@ -68,7 +68,7 @@ The switch works at once, with no restart. It stays on after a restart until you
 
 ## How long problems are kept
 
-Problems are kept for **30 days**, and at most 2000 of them. A shorter history time (`historyRetentionDays`, see [History and activity](downloads.md#history-and-activity)) applies here too. The daily [clean-up](downloads.md#clean-up) removes older ones.
+Problems are kept for **30 days**, and at most 2000 of them. A shorter time in **Keep finished downloads and activity for** (under **Settings > System > Server**, in the clean-up card) applies here too. See [History and activity](downloads.md#history-and-activity). The setting key is `cleanup.history_retention_days`. The daily [clean-up](downloads.md#clean-up) removes older ones.
 
 ## "Mediarium is slow to answer right now"
 

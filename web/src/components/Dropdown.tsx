@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Icon, { type IconName } from './Icon'
+import { listShift } from '../dropdownFit'
 
 export interface DropdownOption {
   value: string
@@ -45,6 +46,17 @@ export default function Dropdown({ value, options, onChange, label, disabled, ti
     }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+
+  // A long option can make the list wider than the room to its right (a narrow phone); it then moves left by what
+  // sticks out, before anything is drawn, so the page never slides sideways.
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!open || !el) return
+    // offsetWidth, because the list is still drawn smaller while its opening animation starts.
+    const { left } = el.getBoundingClientRect()
+    const shift = listShift(left, left + el.offsetWidth, document.documentElement.clientWidth)
+    if (shift > 0) el.style.marginLeft = `${-shift}px`
   }, [open])
 
   useEffect(() => {
@@ -95,6 +107,7 @@ export default function Dropdown({ value, options, onChange, label, disabled, ti
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={id}
+        aria-activedescendant={open ? `${id}-o${active}` : undefined}
       >
         {icon && <Icon name={icon} size={15} className="dd-lead" />}
         {current?.warn && <Icon name="warning" size={14} className="dd-warn" />}
@@ -107,6 +120,7 @@ export default function Dropdown({ value, options, onChange, label, disabled, ti
             <li
               key={o.value}
               role="option"
+              id={`${id}-o${i}`}
               aria-selected={o.value === value}
               className={`${i === active ? 'active' : ''}${o.value === value ? ' selected' : ''}${o.dim ? ' dim' : ''}`}
               onMouseEnter={() => setActive(i)}

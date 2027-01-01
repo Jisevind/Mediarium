@@ -54,7 +54,7 @@
     --accent-pressed: #075a52;
     --accent-subtle: rgba(11, 122, 111, 0.1);
     --on-accent: #ffffff;
-    --focus-ring: rgba(11, 122, 111, 0.4);
+    --focus-ring: #0b7a6f;
 
     --accent-2: #6a4fd8;
     --accent-2-subtle: rgba(106, 79, 216, 0.1);
@@ -82,7 +82,7 @@
   --accent-pressed: #075a52;
   --accent-subtle: rgba(11, 122, 111, 0.1);
   --on-accent: #ffffff;
-  --focus-ring: rgba(11, 122, 111, 0.4);
+  --focus-ring: #0b7a6f;
 
   --accent-2: #6a4fd8;
   --accent-2-subtle: rgba(106, 79, 216, 0.1);
@@ -293,6 +293,8 @@ button:focus-visible {
 .grid-form > :not(label) {
   grid-column: 1 / -1;
 }
+
+.grid-form > button { justify-self: start; }
 
 .grid-form > label:has(> input[type='checkbox']) {
   grid-column: 1 / -1;
@@ -695,9 +697,9 @@ td {
 .has-state .switch-track { border-color: var(--text-dim); }
 .has-state input:checked + .switch-track { background: var(--success); border-color: var(--success); }
 
-.switch-text { display: flex; flex-direction: column; gap: 2px; }
+.switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .switch-label { font-weight: 600; }
-.switch-desc { color: var(--text-dim); font-size: 0.85rem; }
+.switch-desc { color: var(--text-dim); font-size: 0.85rem; overflow-wrap: anywhere; }
 
 .notice {
   padding: 12px 14px;
@@ -1272,6 +1274,7 @@ h2 { font-size: 1.15rem; }
   color: var(--text-dim);
   pointer-events: none;
   display: flex;
+  z-index: 1; /* above the field: its blurred glass smudged the icon */
 }
 
 .searchbox-panel {
@@ -1559,7 +1562,7 @@ button.health-action { font: inherit; cursor: pointer; }
 .date-chip b { display: block; font-size: 1.15rem; color: var(--text); font-family: var(--font-display); }
 
 .folder-list { display: grid; gap: 12px; }
-.folder-card { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); display: grid; gap: 8px; }
+.folder-card { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } /* a long path is cut short, it doesn't widen the card */
 .folder-card.broken { border-color: var(--danger); }
 .folders-tile { margin-bottom: 22px; }
 .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }

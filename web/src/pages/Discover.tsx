@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, isRequested, ApiError, type BookFound, type DiscoverMovie, type MusicType } from '../api'
+import { api, isAdmin, isRequested, ApiError, type BookFound, type DiscoverMovie, type MusicType } from '../api'
 import { PicksProvider, pickKey, usePicks } from '../discoverPicks'
 import AddDialog, { type AddTarget } from '../components/AddDialog'
 import type { AddMusicTarget } from '../components/AddMusicDialog'
 import DiscoverRail from '../components/DiscoverRail'
-import { EagerImagesProvider } from '../components/PosterCard'
 import { BookAddDialog, BookBody } from '../components/BookDiscover'
 import { MusicAddDialog, MusicBody } from '../components/MusicDiscover'
 import { MUSIC_GENRES, MUSIC_TYPE_OPTIONS } from '../components/MusicRails'
@@ -31,6 +30,7 @@ import { useUrlState } from '../useUrlState'
 import { activeExtraFilters, extraFiltersSummary, languageOptions, ratingLabel, RATINGS, runtimeLabel, RUNTIMES } from '../discoverFilters'
 import { demoEnabled } from '../demoFlag'
 import { plural, t, tx } from '../i18n'
+import { useAuth } from '../AuthContext'
 
 const LIST_EXAMPLE = 'https://trakt.tv/users/name/lists/my-list'
 
@@ -146,9 +146,7 @@ function SelectToggle() {
 export default function Discover() {
   return (
     <PicksProvider>
-      <EagerImagesProvider>
       <DiscoverPage />
-      </EagerImagesProvider>
     </PicksProvider>
   )
 }
@@ -239,10 +237,9 @@ function NotInterestedList() {
 
 function DiscoverPage() {
   // Movies and shows need a TMDB key. Without one the lists are empty, so say why and where it goes.
-  const [noKey, setNoKey] = useState(false)
-  useEffect(() => {
-    api.getSettings().then((st) => setNoKey(st.hasTmdbApiKey === false)).catch(() => undefined)
-  }, [])
+  const { tmdbOn, loaded: modulesLoaded } = useModules()
+  const noKey = modulesLoaded && !tmdbOn
+  const admin = isAdmin(useAuth().user)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const owned = useOwned()
   const [includeOlder, setIncludeOlder] = useIncludeOlder()
@@ -391,8 +388,14 @@ function DiscoverPage() {
   return (
     <div>
       {noKey && titleKind && (
-        <div className="notice notice-warn" style={{ marginBottom: 14 }}>
-          {t('Add your TMDB API key first (Settings > Library and files > Movie and show info).')} <Link to="/settings/metadata">{t('Movie and show info')}</Link>
+        <div className="notice notice-warn" style={{ marginBottom: 14, textWrap: 'balance' }}>
+          {admin ? (
+            <>
+              {t('Add your TMDB API key first.')} <Link to="/settings/metadata">{t('Settings > Library and files > Movie and show info')}</Link>
+            </>
+          ) : (
+            t('Movies and shows need a TMDB API key. Ask the administrator to add one.')
+          )}
         </div>
       )}
       <div className={`toolbar filter-bar collapsible${filtersOpen ? ' filters-open' : ''}`}>
@@ -456,7 +459,7 @@ function DiscoverPage() {
                 value={extra.runtime}
                 onChange={(v) => patchUi({ runtime: v })}
                 disabled={browseMissing}
-                title={show === 'tv' ? t('How long an episode is.') : t('How long the film is.')}
+                title={show === 'tv' ? t('How long an episode is.') : t('How long the movie is.')}
                 options={[{ value: '', label: t('Any runtime') }, ...RUNTIMES.map((r) => ({ value: r, label: runtimeLabel(r) }))]}
               />
             </div>

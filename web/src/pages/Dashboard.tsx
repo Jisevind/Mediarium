@@ -170,6 +170,8 @@ const isExtraFolder = (f: DashFolder) => f.key.includes('-extra-')
 // A folder's name and what it holds, in the language in use. A folder the
 // page doesn't know keeps what the server calls it.
 function folderLabel(f: DashFolder): string {
+  if (f.key === 'movies-extra-anime') return t('Anime movies folder')
+  if (f.key === 'tv-extra-anime') return t('Anime folder')
   if (isExtraFolder(f)) return folderKind(f) === 'movies' ? t('More movies') : t('More TV shows')
   switch (f.key) {
     case 'movies':
@@ -436,7 +438,7 @@ export default function Dashboard() {
   const unreadErrors = useUnreadErrors(admin)
 
   // One failed refresh must not replace a dashboard that is already showing.
-  if (error && !data) return <p className="error-text">{error}</p>
+  if (error && !data) return <p className="error-text">{error} <button onClick={loadDashboard}>{t('Try again')}</button></p>
   if (!data) {
     return (
       <div className="dashboard">

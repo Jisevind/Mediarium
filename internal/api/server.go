@@ -494,7 +494,7 @@ func (s *Server) Routes() http.Handler {
 	s.opdsRoutes(root)
 	s.koboRoutes(root)
 	root.HandleFunc("GET /robots.txt", robotsTxt)
-	root.Handle("/", frontendHandlerBase(s.cfg.URLBase))
+	root.Handle("/", frontendHandlerBase(s.cfg.URLBase, s.defaultLook))
 	return withBodyDeadline(s.harden(withURLBase(s.cfg.URLBase, root)))
 }
 
@@ -718,7 +718,8 @@ func (s *Server) protectedRoutes() *routeTable {
 	member.HandleFunc("GET /api/music/artists/{id}", s.handleGetArtist)
 	member.HandleFunc("GET /api/music/artists/{id}/discography", s.handleArtistDiscography)
 	member.HandleFunc("GET /api/music/filters", s.handleGetMusicFilters)
-	manage.HandleFunc("POST /api/music/artists/{id}/albums", s.handleAddArtistAlbum)
+	// Adding a release is an add: it needs the music permission and "add titles themselves", like following an author.
+	member.Need(auth.PermMusic, auth.PermManage, auth.PermAddDirect).HandleFunc("POST /api/music/artists/{id}/albums", s.handleAddArtistAlbum)
 	manage.HandleFunc("POST /api/music/albums/{id}/cover", s.handleUploadAlbumCover)
 	member.HandleFunc("GET /api/music/albums/{id}", s.handleGetAlbum)
 	member.HandleFunc("GET /api/music/albums/{id}/files", s.handleAlbumFiles)

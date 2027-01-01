@@ -1,18 +1,16 @@
 import { loadLanguage } from './i18n'
 import { applySavedEffects } from './motion'
-import { applyLook } from './look'
+import { applyLook, savedTheme } from './look'
 import { startFold } from './fold'
+import { startImageRevival } from './imageRevive'
+import { startChunkReload } from './chunkReload'
 
-// Dark unless light was picked (ThemeToggle.tsx), set before anything paints.
-let theme = 'dark'
-try {
-  if (localStorage.getItem('mediarium-theme') === 'light') theme = 'light'
-} catch {
-  // blocked storage: dark
-}
-document.documentElement.dataset.theme = theme
+// The look picked in this browser, or else the one for new browsers (look.ts), set before anything paints.
+document.documentElement.dataset.theme = savedTheme()
 applyLook() // pure black and the text size (look.ts)
 startFold() // foldable and dual-screen layout (fold.ts)
+startChunkReload() // a tab left open across an update reloads once when a part of the app is gone (chunkReload.ts)
+startImageRevival() // pictures that hung while the app was in the background start again (imageRevive.ts)
 
 // The decorative motion can be switched off per browser (Settings > General),
 // also before the first paint so a reload does not flash it back on.

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -167,8 +168,11 @@ type settingsPayload struct {
 	ArtworkProxy *bool `json:"artworkProxy,omitempty"`
 	// TrailerSound starts that trailer with its sound on (a browser that does
 	// not allow it keeps it muted, and each browser can choose for itself).
-	TrailerSound      *bool `json:"trailerSound,omitempty"`
-	UnmonitorFinished *bool `json:"unmonitorFinished,omitempty"`
+	TrailerSound *bool `json:"trailerSound,omitempty"`
+	// DefaultLook is the look a browser starts with until somebody picks one in
+	// it: "" (dark), "light", "simple" or "light simple".
+	DefaultLook       *string `json:"defaultLook,omitempty"`
+	UnmonitorFinished *bool   `json:"unmonitorFinished,omitempty"`
 
 	// On-demand transcoding for the built-in player: the master switch, the
 	// ffmpeg command ("" = ffmpeg on PATH) and the encoder preference.
@@ -449,6 +453,7 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 	transcodeOn := s.transcodeEnabled()
 	ffmpegPath := s.ffmpegPath()
 	transcodeHw := s.transcodeHardware()
+	defaultLook := s.defaultLook()
 	subtitlesOn := s.subtitlesEnabled()
 	osUser, _ := s.Settings.Get(settings.KeyOpenSubtitlesUsername)
 	illegalCharMode, _ := s.Settings.Get(settings.KeyIllegalCharMode)
@@ -557,6 +562,7 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		TrailerBackground:          &trailerBackground,
 		ArtworkProxy:               &artworkProxy,
 		TrailerSound:               &trailerSound,
+		DefaultLook:                &defaultLook,
 		UnmonitorFinished:          &unmonitorFinished,
 		SeasonPacks:                &seasonPacks,
 		AddMonitored:               &addMonitored,
@@ -635,8 +641,12 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 // step/settings form changed.
 func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	var req settingsPayload
-	if err := decodeJSON(r, &req); err != nil {
+	body, err := decodeJSONKept(r, &req)
+	if err != nil {
 		writeError(w, http.StatusBadRequest, "Couldn't read that request. Reload the page and try again.")
+		return
+	}
+	if rejectBad(w, s.blankRequiredFolder(body)) {
 		return
 	}
 	if rejectBad(w, s.validateSettings(&req)) {
@@ -1023,6 +1033,16 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.TranscodeHw != nil {
 		if err := tx.Set(settings.KeyTranscodeHardware, *req.TranscodeHw, false); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	if req.DefaultLook != nil {
+		if !slices.Contains(defaultLooks, *req.DefaultLook) {
+			writeError(w, http.StatusBadRequest, "That look isn't one Mediarium has.")
+			return
+		}
+		if err := tx.Set(settings.KeyDefaultLook, *req.DefaultLook, false); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}

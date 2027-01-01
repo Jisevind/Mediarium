@@ -42,6 +42,19 @@ export class ApiError extends Error {
   }
 }
 
+// The posters the service worker kept are tied to this device, not to an account, so they are emptied when a
+// session starts or ends (signing in, signing out, the session expiring). A failure is silent: they are public artwork.
+const IMAGE_CACHE = 'mediarium-img-v1'
+let imagesEmptiedForEnd = false
+async function emptyImageCache(signedIn = false): Promise<void> {
+  if (signedIn) imagesEmptiedForEnd = false // a new session: the next end empties them again
+  try {
+    if ('caches' in window) await caches.delete(IMAGE_CACHE)
+  } catch {
+    // not allowed here: the posters stay
+  }
+}
+
 // A read that gets no answer at all in this long is given up on.
 const READ_TIMEOUT_MS = 30_000
 const SLOW_MESSAGE = t('Mediarium is slow to answer right now. Try again in a moment.')
@@ -110,7 +123,14 @@ async function send<T>(path: string, init?: ReadOptions): Promise<T> {
     endRead?.()
   }
   noteEndReason(res.status, text)
-  if (sessionEnded(path, res.status, text)) noteSessionEnded()
+  if (sessionEnded(path, res.status, text)) {
+    // The first call that finds the session ended also empties the posters kept on this device (see push-sw.js).
+    if (!imagesEmptiedForEnd) {
+      imagesEmptiedForEnd = true
+      void emptyImageCache()
+    }
+    noteSessionEnded()
+  }
   let data: { error?: string; busy?: boolean; blocking?: BlockingDownload; code?: string } | null = null
   try {
     data = text ? JSON.parse(text) : null
@@ -802,6 +822,7 @@ export interface Settings {
   trashFormatsEveryDays?: number // 1 (every day, the default) or 7 (every week)
   trailerBackground?: boolean // play the trailer behind movie and show pages for everyone (on by default)
   artworkProxy?: boolean // load posters, backdrops and pictures of people through this server, not straight from TMDB (on by default)
+  defaultLook?: string // the look a browser starts with: '' (dark), 'light', 'simple' or 'light simple'
   trailerSound?: boolean // start that trailer with its sound on (off by default)
   transcodeEnabled?: boolean // convert videos the browser can't play, on by default
   ffmpegPath?: string // ffmpeg command or full path; empty = ffmpeg on PATH
@@ -1103,6 +1124,8 @@ export interface UsenetClientSettings {
   localPath: string
   removeAfterImport: boolean
   removeOnStop: boolean
+  // The same folder as the torrent client's "Symlinks may point into".
+  linkRoot: string
 }
 export type UsenetClientInput = Omit<UsenetClientSettings, 'hasApiKey' | 'hasPassword'> & { apiKey: string; password: string }
 // One download in SABnzbd or NZBGet, as the Activity page shows it.
@@ -1373,6 +1396,8 @@ export interface QualityProfileInput {
   // low-quality re-encoders (on unless switched off).
   skipBadReleases?: boolean
   scoreBeforeSubQuality?: boolean
+  // Among releases equal in every other way, the smallest file is taken.
+  preferSmallest?: boolean
 }
 
 export interface StatsDay {
@@ -1651,6 +1676,7 @@ export interface RollingWindowState {
 export interface Series {
   id: number
   origin?: Origin // how it came into the library; left out when that was not recorded
+  addedBy?: { id: number; name: string } | null // the account that added it; null when unknown
   rootPath?: string // the library folder chosen for it (left out = the main one)
   folderPath?: string // the full folder of its files, as Mediarium sees it (single show only)
   copyOf?: number // the main show's id when this is a second copy
@@ -1685,7 +1711,7 @@ export interface Series {
 
 // What a video file holds, read from its headers (see fileInfo.ts).
 export interface FileVideo {
-  codec: string // "H.264", "HEVC", "AV1"...
+  codec: string // "H.264", "HEVC", "VVC", "AV1"...
   width?: number
   height?: number
   bitDepth?: number
@@ -1822,6 +1848,7 @@ export interface WantedPageQuery {
 export interface Movie {
   id: number
   origin?: Origin // how it came into the library; left out when that was not recorded
+  addedBy?: { id: number; name: string } | null // the account that added it; null when unknown
   rootPath?: string // the library folder chosen for it (left out = the main one)
   copyOf?: number // the main movie's id when this is a second copy
   copies?: number // how many second copies a main movie has
@@ -2198,7 +2225,7 @@ export interface TitleFile {
 }
 
 // A Plex, Jellyfin or Emby server Mediarium tells about new files.
-export type MediaServerKind = 'plex' | 'jellyfin' | 'emby' | 'silo' | 'audiobookshelf' | 'kavita' | 'webhook'
+export type MediaServerKind = 'plex' | 'jellyfin' | 'emby' | 'silo' | 'tofa' | 'audiobookshelf' | 'kavita' | 'webhook'
 
 export interface PathMapping {
   from: string // path as Mediarium sees it, e.g. /movies
@@ -3878,21 +3905,50 @@ export interface MonitorChange {
   started: number
 }
 
+// Soulseek for music through the person's own slskd.
+export interface SoulseekState {
+  url: string
+  hasKey: boolean
+  folder: string
+  version?: string
+  // The save worked, but Soulseek is still skipped (no downloads folder, or
+  // slskd is not logged in to Soulseek).
+  warning?: string
+  // Automatic music searches: ask Soulseek too, the order of the sources
+  // ('' = best quality) and the longest wait in a user's queue.
+  automatic: boolean
+  sourceOrder: string
+  queueMinutes: number
+}
+
 export const api = {
   version: () => get<{ version: string }>('/version'),
   onboardingStatus: () => get<OnboardingStatus>('/onboarding/status'),
   createAdmin: (data: { username: string; password: string; name?: string; email?: string; setupCode?: string }) => post<User>('/onboarding/admin', data),
   updateAccount: (data: { username: string; name: string; email: string }) => put<User>('/auth/profile', data),
 
-  login: (username: string, password: string) => post<User | TwoStepChallenge>('/auth/login', { username, password }),
-  loginCode: (challenge: string, answer: { code?: string; recoveryCode?: string }) => post<User & { recoveryLeft?: number }>('/auth/login/code', { challenge, ...answer }),
+  login: async (username: string, password: string) => {
+    const res = await post<User | TwoStepChallenge>('/auth/login', { username, password })
+    if (!isTwoStepChallenge(res)) void emptyImageCache(true) // signed in: nothing of the last account's posters stays
+    return res
+  },
+  loginCode: async (challenge: string, answer: { code?: string; recoveryCode?: string }) => {
+    const res = await post<User & { recoveryLeft?: number }>('/auth/login/code', { challenge, ...answer })
+    void emptyImageCache(true)
+    return res
+  },
   twoStep: () => get<TwoStepStatus>('/auth/two-step'),
   twoStepSetup: () => post<TwoStepSetup>('/auth/two-step/setup', {}),
   twoStepEnable: (code: string) => post<{ recoveryCodes: string[] }>('/auth/two-step/enable', { code }),
   twoStepDisable: (password: string) => post<null>('/auth/two-step/disable', { password }),
   twoStepRecovery: (password: string) => post<{ recoveryCodes: string[] }>('/auth/two-step/recovery', { password }),
   userTwoStepOff: (id: number) => del<null>(`/users/${id}/two-step`),
-  logout: () => post<null>('/auth/logout'),
+  // Signing out also empties the posters the app kept for this account on this device (see push-sw.js).
+  logout: async () => {
+    const res = await post<null>('/auth/logout')
+    await emptyImageCache()
+    return res
+  },
   sessions: () => get<SessionInfo[]>('/auth/sessions'),
   endOtherSessions: () => del<{ ended: number }>('/auth/sessions'),
   me: () => get<User>('/auth/me'),
@@ -3924,7 +3980,11 @@ export const api = {
   renamePasskey: (id: number, name: string) => put<null>(`/auth/passkeys/${id}`, { name }),
   deletePasskey: (id: number) => del<null>(`/auth/passkeys/${id}`),
   passkeyLoginBegin: () => post<PasskeyCeremony>('/auth/passkey/login/begin', {}),
-  passkeyLoginFinish: (ceremony: string, answer: unknown) => post<User>(`/auth/passkey/login/finish?c=${encodeURIComponent(ceremony)}`, answer),
+  passkeyLoginFinish: async (ceremony: string, answer: unknown) => {
+    const res = await post<User>(`/auth/passkey/login/finish?c=${encodeURIComponent(ceremony)}`, answer)
+    void emptyImageCache(true)
+    return res
+  },
   revokeAPIKey: (id: number) => del<null>(`/auth/api-keys/${id}`),
   deleteAPIKey: (id: number) => del<null>(`/auth/api-keys/${id}?remove=true`),
 
@@ -4251,8 +4311,8 @@ export const api = {
   answerFeatureOffer: (body: { id: string; choice: 'later' | 'never' | 'clear'; version: string }) => put<{ choices: Partial<Record<string, string>> }>('/feature-offers', body),
   getAnimeSettings: () => get<AnimeSettings>('/settings/anime'),
   putAnimeSettings: (body: { path?: string; moviesPath?: string; episodeFormat?: string; profileId?: number }) => put<AnimeSettings>('/settings/anime', body),
-  getSoulseek: () => get<{ url: string; hasKey: boolean; folder: string; version?: string; warning?: string }>('/settings/soulseek'),
-  putSoulseek: (body: { url?: string; apiKey?: string; folder?: string; remove?: boolean }) => put<{ url: string; hasKey: boolean; folder: string; version?: string; warning?: string }>('/settings/soulseek', body),
+  getSoulseek: () => get<SoulseekState>('/settings/soulseek'),
+  putSoulseek: (body: { url?: string; apiKey?: string; folder?: string; remove?: boolean; automatic?: boolean; sourceOrder?: string; queueMinutes?: number }) => put<SoulseekState>('/settings/soulseek', body),
   getOMDb: () => get<{ set: boolean }>('/settings/omdb'),
   putOMDb: (body: { key?: string; remove?: boolean }) => put<{ set: boolean }>('/settings/omdb', body),
   titleScores: (kind: 'movie' | 'tv', tmdbId: number, imdbId: string) => get<{ set: boolean; scores: OutsideScores | null }>(`/scores/${kind}/${tmdbId}?imdb=${encodeURIComponent(imdbId)}`),
@@ -4399,7 +4459,7 @@ export const api = {
   testDebrid: (service: string, apiKey: string) => post<{ ok: boolean; account?: DebridAccount; error?: string }>('/debrid/test', { service, apiKey }),
   downloadClient: () => get<DownloadClientSettings>('/download-client'),
   usenetClient: () => get<UsenetClientSettings>('/usenet-client'),
-  saveUsenetClient: (data: UsenetClientInput) => put<UsenetClientSettings>('/usenet-client', data),
+  saveUsenetClient: (data: Omit<UsenetClientInput, 'linkRoot'> & { linkRoot?: string }) => put<UsenetClientSettings>('/usenet-client', data),
   testUsenetClient: (data: UsenetClientInput) => post<{ ok: boolean; version?: string; error?: string }>('/usenet-client/test', data),
   saveDownloadClient: (data: DownloadClientInput) => put<DownloadClientSettings>('/download-client', data),
   testDownloadClient: (data: DownloadClientInput) => post<{ ok: boolean; version?: string; error?: string }>('/download-client/test', data),

@@ -165,7 +165,11 @@ func (s *Server) hunt(ctx context.Context) {
 		return
 	}
 	instances, err := s.searchableIndexers()
-	if err != nil || len(instances) == 0 {
+	if err != nil {
+		return
+	}
+	if len(instances) == 0 {
+		s.huntMusic(ctx, nil) // music can still come from Soulseek
 		return
 	}
 	profiles, err := s.loadProfiles()
@@ -175,7 +179,9 @@ func (s *Server) hunt(ctx context.Context) {
 	}
 
 	if !anyIndexerAvailable(instances) {
-		return // all paused or out of searches for today: nothing would be asked
+		// All paused or out of searches for today: only Soulseek can be asked.
+		s.huntMusic(ctx, nil)
+		return
 	}
 
 	blocked := s.searchSkipKeys()
@@ -429,7 +435,7 @@ func pickBestResult(results []indexers.Result, profile quality.Profile, wantYear
 // preferring a matching release year when the movie's year is known.
 // Returns nil if nothing in results is acceptable.
 func pickBestFor(results []indexers.Result, profile quality.Profile, wantYear int) *indexers.Result {
-	var pk picker
+	pk := picker{smallest: profile.PreferSmallest}
 	for i := range results {
 		release := results[i].Parsed()
 		if !profile.Accepts(release) {
@@ -458,7 +464,7 @@ func pickBestFor(results []indexers.Result, profile quality.Profile, wantYear in
 // re-checking already-downloaded movies, as opposed to pickBestResult's
 // "anything profile-accepted" bar for movies with nothing downloaded yet.
 func pickUpgradeResult(results []indexers.Result, profile quality.Profile, currentTier quality.Tier, currentRelease string, wantYear int) *indexers.Result {
-	var pk picker
+	pk := picker{smallest: profile.PreferSmallest}
 	for i := range results {
 		release := results[i].Parsed()
 		if !profile.IsUpgradeOverRel(currentTier, currentRelease, results[i].Title, release) {

@@ -130,7 +130,7 @@ func run() error {
 	// is scrubbed the same way.
 	logOut := io.MultiWriter(logbuf.ScrubWriter{W: os.Stderr}, logbuf.Default)
 	log.SetOutput(logOut)
-	// slog lines (some are debug level) follow a level that Settings > Logs can
+	// slog lines (some are debug level) follow a level that Settings > System > Logs and errors can
 	// raise while the app runs; they go out the same way.
 	logbuf.InstallSlog()
 	// The torrent engine logs on its own; send it through the same scrubber.
@@ -232,6 +232,10 @@ func run() error {
 		log.Printf("warning: %v; installing updates from GitHub is switched off", err)
 	}
 
+	// MEDIARIUM_ADMIN_USERNAME and MEDIARIUM_ADMIN_PASSWORD make the first
+	// administrator here, for an install that is set up without a browser.
+	server.CreateAdminFromEnv()
+
 	// With no administrator yet, the log says how to create one from outside
 	// the home network (a one-time setup code; see internal/api/setup.go).
 	server.AnnounceSetup()
@@ -241,6 +245,10 @@ func run() error {
 	// Runs before the scheduler stops (defers run last to first): downloads end and
 	// the torrent engine closes, with every item left as the next start resumes from.
 	defer func() { server.Shutdown(stopBudget.left(schedulerReserve)) }()
+
+	// Add up the library sizes now, so the first Dashboard does not wait for
+	// the walk over every file.
+	go func() { _, _ = server.LibraryTotals() }()
 
 	stopMonitor := server.StartMonitor()
 	defer stopMonitor()
